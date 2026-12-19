@@ -24,7 +24,6 @@ public class ClientEncodageController implements ActionListener {
 
     public boolean Login(String ip, int port, String login, String password) throws IOException
     {
-        client = new ClientEncodageTCP(ip, port);
 
         String requete = "LOGIN#" + login + "#" + password;
         client.Send(requete);

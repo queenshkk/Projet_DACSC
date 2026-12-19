@@ -73,6 +73,7 @@ public class MainWindowClientEncodage implements ViewClientEncodage {
 
         setLoggedIn(false);
 
+
     }
     @Override
     public void setController(ClientEncodageController controller)
