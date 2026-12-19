@@ -294,4 +294,28 @@ public class BookDAO {
             throw new SQLException("Impossible de remettre le livre en stock");
         }
     }
+
+
+    public double getPrix(Connection conn, Integer bookId) throws SQLException {
+        String sql = "SELECT price FROM books WHERE id = ?";
+
+        PreparedStatement pstmt = conn.prepareStatement(sql);
+        pstmt.setInt(1, bookId);
+
+        ResultSet rs = pstmt.executeQuery();
+
+        if (!rs.next()) {
+            rs.close();
+            pstmt.close();
+            throw new SQLException("Livre introuvable");
+        }
+
+        double prix = rs.getDouble("price");
+
+        rs.close();
+        pstmt.close();
+
+        return prix;
+    }
+
 }

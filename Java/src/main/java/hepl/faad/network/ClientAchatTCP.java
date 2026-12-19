@@ -8,11 +8,11 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 
-public class ClientAchat {
+public class ClientAchatTCP {
     private String ip;
     private int port;
 
-    public ClientAchat(String ip, int port)
+    public ClientAchatTCP(String ip, int port)
     {
         this.ip = ip;
         this.port = port;

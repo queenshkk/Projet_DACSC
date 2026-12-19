@@ -5,12 +5,12 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.Socket;
 
-public class ClientEncodage {
+public class ClientEncodageTCP {
     Socket csocket;
     private DataOutputStream dos;
     private DataInputStream dis;
 
-    public ClientEncodage(String ip, int port) throws IOException
+    public ClientEncodageTCP(String ip, int port) throws IOException
     {
         csocket = new Socket(ip, port);
         System.out.println("Connexion établie.");
