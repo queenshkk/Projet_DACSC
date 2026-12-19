@@ -2,7 +2,7 @@ package hepl.faad.controller;
 
 import hepl.faad.model.entity.Author;
 import hepl.faad.model.entity.Book;
-import hepl.faad.network.ClientEncodage;
+import hepl.faad.network.ClientEncodageTCP;
 import hepl.faad.model.entity.Subject;
 import hepl.faad.view.ViewClientEncodage;
 
@@ -12,7 +12,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 
 public class ClientEncodageController implements ActionListener {
-    private ClientEncodage client;
+    private ClientEncodageTCP client;
     private ViewClientEncodage view;
 
 
@@ -24,7 +24,6 @@ public class ClientEncodageController implements ActionListener {
 
     public boolean Login(String ip, int port, String login, String password) throws IOException
     {
-        client = new ClientEncodage(ip, port);
 
         String requete = "LOGIN#" + login + "#" + password;
         client.Send(requete);

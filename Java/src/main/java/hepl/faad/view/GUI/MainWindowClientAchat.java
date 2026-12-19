@@ -3,7 +3,7 @@ package hepl.faad.view.GUI;
 import com.formdev.flatlaf.FlatDarculaLaf;
 import hepl.faad.controller.ClientAchatController;
 import hepl.faad.model.entity.Book;
-import hepl.faad.network.ClientAchat;
+import hepl.faad.network.ClientAchatTCP;
 import hepl.faad.controller.ControllerActions;
 import hepl.faad.view.ViewClientAchat;
 
@@ -276,7 +276,7 @@ public class MainWindowClientAchat implements ViewClientAchat {
         FlatDarculaLaf.setup();
 
         MainWindowClientAchat fenetre = new MainWindowClientAchat();
-        ClientAchat client = new ClientAchat("localhost", 5001);
+        ClientAchatTCP client = new ClientAchatTCP("100.81.118.67", 5001);
         ClientAchatController controller = new ClientAchatController(client, fenetre);
     }
 }
