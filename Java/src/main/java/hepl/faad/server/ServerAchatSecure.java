@@ -12,10 +12,7 @@ import java.util.Properties;
 
 public class ServerAchatSecure {
     public static void main(String[] args) {
-        System.out.println("Répertoire de travail : " + System.getProperty("user.dir"));
-        System.out.println("Clé privée trouvée : "
-                + new java.io.File("clePriveeServeur.ser").exists());
-        try {
+       try {
             Security.addProvider(new BouncyCastleProvider());
 
             Properties properties = new Properties();

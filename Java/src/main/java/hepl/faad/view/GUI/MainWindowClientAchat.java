@@ -277,6 +277,6 @@ public class MainWindowClientAchat implements ViewClientAchat {
 
         MainWindowClientAchat fenetre = new MainWindowClientAchat();
         ClientAchatTCP client = new ClientAchatTCP("100.81.118.67", 5001);
-        ClientAchatController controller = new ClientAchatController(client, fenetre);
+        ClientAchatController controller = new ClientAchatController(fenetre, client);
     }
 }

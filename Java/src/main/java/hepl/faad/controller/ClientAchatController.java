@@ -1,6 +1,7 @@
 package hepl.faad.controller;
 
 import hepl.faad.model.viewmodel.BookSearchVM;
+import hepl.faad.network.ClientAchatTCP;
 import hepl.faad.server.reponses.*;
 import hepl.faad.server.requetes.*;
 
@@ -18,8 +19,10 @@ public class ClientAchatController implements ActionListener {
     private ViewClientAchat view;
     private Integer clientId;
 
+    public ClientAchatController(ViewClientAchat view, ClientAchatTCP clientAchatTCP)
     {
         this.view = view;
+        this.clientAchatTCP = clientAchatTCP;
         this.clientId = null;
 
         view.setController(this);
@@ -28,6 +31,7 @@ public class ClientAchatController implements ActionListener {
     public Integer identifierClient(String lastName, String firstName, boolean nouveau) throws IOException, ClassNotFoundException
     {
         RequeteCLIENT requete = new RequeteCLIENT(lastName, firstName, nouveau);
+        ReponseCLIENT reponse = (ReponseCLIENT) clientAchatTCP.Send(requete);
 
         clientId = reponse.getIdClient();
 
@@ -42,27 +46,28 @@ public class ClientAchatController implements ActionListener {
     public ArrayList<Book> selectBook(BookSearchVM criteres) throws IOException, ClassNotFoundException
     {
         RequeteSELECT_BOOK requete = new RequeteSELECT_BOOK(criteres);
-
+        ReponseSELECT_BOOK reponse = (ReponseSELECT_BOOK) clientAchatTCP.Send(requete);
         return reponse.getLivres();
     }
 
     public boolean addBook(Integer bookId, int quantity) throws IOException, ClassNotFoundException
     {
         RequeteADD_CADDY_ITEM requete = new RequeteADD_CADDY_ITEM(clientId, bookId, quantity);
-
+        ReponseADD_CADDY_ITEM reponse = (ReponseADD_CADDY_ITEM) clientAchatTCP.Send(requete);
         return reponse.isValide();
     }
 
     public boolean deleteBook(Integer bookId, int quantity) throws IOException, ClassNotFoundException
     {
         RequeteDEL_CADDY_ITEM requete = new RequeteDEL_CADDY_ITEM(clientId, bookId, quantity);
-
+        ReponseDEL_CADDY_ITEM reponse = (ReponseDEL_CADDY_ITEM) clientAchatTCP.Send(requete);
         return reponse.isValide();
     }
 
     public boolean cancelCaddy() throws IOException, ClassNotFoundException
     {
         RequeteCANCEL_CADDY requete = new RequeteCANCEL_CADDY(clientId);
+        ReponseCANCEL_CADDY reponse = (ReponseCANCEL_CADDY) clientAchatTCP.Send(requete);
 
         return reponse.isValide();
     }
@@ -70,6 +75,7 @@ public class ClientAchatController implements ActionListener {
     public boolean payCaddy() throws IOException, ClassNotFoundException
     {
         RequetePAY_CADDY requete = new RequetePAY_CADDY(clientId);
+        ReponsePAY_CADDY reponse = (ReponsePAY_CADDY) clientAchatTCP.Send(requete);
 
         return reponse.isValide();
     }

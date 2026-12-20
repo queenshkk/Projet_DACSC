@@ -20,6 +20,7 @@ import java.io.DataInputStream;
 import java.io.FileInputStream;
 import java.io.ObjectInputStream;
 import java.net.Socket;
+import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.SecureRandom;
@@ -81,7 +82,6 @@ public class BSPPS implements Protocole{
         if (requete instanceof RequetePAY_CADDY_SECURE) {
             return traiterPAY_CADDY_SECURE((RequetePAY_CADDY_SECURE) requete, socket);
         }
-        // Les autres requêtes seront traitées plus tard.
         return new ReponseLOGIN(false);
     }
 
@@ -191,8 +191,7 @@ public class BSPPS implements Protocole{
 
         ArrayList<Book> livres = bookDAO.load(requete.getCriteres());
 
-        return new ReponseSELECT_BOOK(livres);
-    }
+        return new ReponseSELECT_BOOK(new ArrayList<>(livres));    }
 
 
     private ReponseADD_CADDY_ITEM traiterADD_CADDY_ITEM_SECURE(RequeteADD_CADDY_ITEM_SECURE requete, Socket socket) {
@@ -349,9 +348,15 @@ public class BSPPS implements Protocole{
         try {
             if (clientId.equals(requete.getClientId())) {
 
-                ObjectInputStream ois = new ObjectInputStream(new FileInputStream("clePubliqueClient.ser"));
+                KeyStore keystore = KeyStore.getInstance("JKS");
 
-                PublicKey clePubliqueClient = (PublicKey) ois.readObject();
+                char[] motDePasse = "azertyuiop".toCharArray();
+
+                try (FileInputStream fis = new FileInputStream("KeystoreServeur.jks")) {
+                    keystore.load(fis, motDePasse);
+                }
+
+                PublicKey clePubliqueClient = keystore.getCertificate("client").getPublicKey();
 
                 if (requete.verifierSignature(clePubliqueClient)) {
                     Connection conn = new ConnectDB().getConn();
@@ -408,9 +413,15 @@ public class BSPPS implements Protocole{
         try {
             if (clientId.equals(requete.getClientId())) {
 
-                ObjectInputStream ois = new ObjectInputStream(new FileInputStream("clePubliqueClient.ser"));
+                KeyStore keystore = KeyStore.getInstance("JKS");
 
-                PublicKey clePubliqueClient = (PublicKey) ois.readObject();
+                char[] motDePasse = "azertyuiop".toCharArray();
+
+                try (FileInputStream fis = new FileInputStream("KeystoreServeur.jks")) {
+                    keystore.load(fis, motDePasse);
+                }
+
+                PublicKey clePubliqueClient = keystore.getCertificate("client").getPublicKey();
 
                 if (requete.verifierSignature(clePubliqueClient)) {
 
@@ -454,7 +465,11 @@ public class BSPPS implements Protocole{
         }
     }
 
-
-
-
+    public synchronized void fermerSession(Socket socket)
+    {
+        clesSession.remove(socket);
+        sels.remove(socket);
+        clientsEnCours.remove(socket);
+        clientsAuthentifies.remove(socket);
+    }
 }

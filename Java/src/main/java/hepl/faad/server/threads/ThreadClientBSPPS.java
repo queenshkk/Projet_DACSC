@@ -1,6 +1,7 @@
 package hepl.faad.server.threads;
 
 import hepl.faad.server.Logger;
+import hepl.faad.server.protocole.BSPPS;
 import hepl.faad.server.protocole.FinConnexionException;
 import hepl.faad.server.protocole.Protocole;
 import hepl.faad.server.reponses.Reponse;
@@ -50,10 +51,18 @@ public class ThreadClientBSPPS extends ThreadClient {
                     onContinue = false;
                 }
             }
-        } catch (IOException ex) {
-            logger.Trace("Erreur I/O : " + ex.getMessage());
+        }  catch (IOException ex) {
+            if ("Connection reset".equals(ex.getMessage())) {
+                logger.Trace("Client déconnecté.");
+            } else {
+                logger.Trace("Erreur I/O : " + ex.getMessage());
+            }
         } catch (ClassNotFoundException ex) {
             logger.Trace("Classe de requête inconnue.");
+        } finally {
+            if (protocole instanceof BSPPS) {
+                ((BSPPS) protocole).fermerSession(csocket);
+            }
         }
 
         logger.Trace("TH Client BSPPS terminé.");

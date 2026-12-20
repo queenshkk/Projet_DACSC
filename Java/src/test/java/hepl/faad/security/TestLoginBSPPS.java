@@ -9,10 +9,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import java.io.*;
 import java.net.Socket;
-import java.security.PrivateKey;
-import java.security.PublicKey;
-import java.security.SecureRandom;
-import java.security.Security;
+import java.security.*;
 
 public class TestLoginBSPPS {
     public static void main(String[] args) throws Exception {
@@ -153,11 +150,17 @@ public class TestLoginBSPPS {
                                     System.out.println("Retrait du panier : " + ((ReponseDEL_CADDY_ITEM) reponseSuppression).isValide());
                                 }
 
-                                ObjectInputStream oisClient = new ObjectInputStream(new FileInputStream("clePriveeClient.ser"));
+                                KeyStore keystore = KeyStore.getInstance("JKS");
 
-                                PrivateKey clePriveeClient = (PrivateKey) oisClient.readObject();
+                                char[] motDePasseKeystore = "azertyuiop".toCharArray();
 
-                                /*oos.writeObject(new RequeteCANCEL_CADDY_SECURE(numeroClient, clePriveeClient));
+                                try (FileInputStream fis = new FileInputStream("KeystoreClient.jks")) {
+                                    keystore.load(fis, motDePasseKeystore);
+                                }
+
+                                PrivateKey clePriveeClient = (PrivateKey) keystore.getKey("client", motDePasseKeystore);
+                                /*
+                                oos.writeObject(new RequeteCANCEL_CADDY_SECURE(numeroClient, clePriveeClient));
 
                                 Reponse reponseAnnulation = (Reponse) ois.readObject();
 
