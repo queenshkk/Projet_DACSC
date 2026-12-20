@@ -2,3 +2,4 @@
 target/
 clePrivee*.ser
 *.jks
+serveurachat.properties
