@@ -4,3 +4,5 @@ clePrivee*.ser
 *.jks
 serveurachat.properties
 tls/
+Java/mail.properties
+Java/ticket.txt
