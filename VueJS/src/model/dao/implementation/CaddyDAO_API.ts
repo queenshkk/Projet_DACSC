@@ -4,7 +4,8 @@ import type { CaddyItem } from '../../entity/CaddyItem'
 export class CaddyDAO_API implements CaddyAccessLayer {
 
     private articles: Array<CaddyItem>
-    private API_ENDPOINT: string = "http://localhost:8080/api/cart"
+    //private API_ENDPOINT: string = "http://localhost:8080/api/cart"
+    private API_ENDPOINT: string = "https://localhost:8443/api/cart"
 
     constructor() {
         this.articles = []

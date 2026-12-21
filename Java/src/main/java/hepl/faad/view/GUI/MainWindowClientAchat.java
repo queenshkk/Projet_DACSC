@@ -3,6 +3,7 @@ package hepl.faad.view.GUI;
 import com.formdev.flatlaf.FlatDarculaLaf;
 import hepl.faad.controller.ClientAchatController;
 import hepl.faad.model.entity.Book;
+import hepl.faad.network.ClientAchatSSL;
 import hepl.faad.network.ClientAchatTCP;
 import hepl.faad.controller.ControllerActions;
 import hepl.faad.view.ViewClientAchat;
@@ -261,6 +262,45 @@ public class MainWindowClientAchat implements ViewClientAchat {
     }
 
     @Override
+    public String demanderEmail() {
+        return JOptionPane.showInputDialog(mainPanel, "Adresse e-mail du client :");
+    }
+
+    @Override
+    public String genererTicket() {
+        StringBuilder ticket = new StringBuilder();
+
+        ticket.append("LIBRAIRIE - TICKET DE CAISSE\n");
+        ticket.append(JLabelClientId.getText()).append("\n");
+        ticket.append("-------------------------\n");
+
+        double total = 0;
+
+        for (int i = 0; i < JTableCaddy.getRowCount(); i++) {
+
+            String titre = JTableCaddy.getValueAt(i, 1).toString();
+
+            int quantite = (int) JTableCaddy.getValueAt(i, 2);
+
+            double prix = ((Number) JTableCaddy.getValueAt(i, 3)).doubleValue();
+
+            total += quantite * prix;
+
+            ticket.append(titre)
+                    .append(" x ").append(quantite)
+                    .append(" : ").append(prix * quantite)
+                    .append(" EUR\n");
+        }
+
+        ticket.append("-------------------------\n");
+        ticket.append("TOTAL : ").append(String.format("%.2f", total))
+                .append(" EUR\n");
+
+        return ticket.toString();
+    }
+
+
+    @Override
     public void showMessage(String message)
     {
         JOptionPane.showMessageDialog(mainPanel, message, "Information", JOptionPane.INFORMATION_MESSAGE);    }
@@ -275,8 +315,31 @@ public class MainWindowClientAchat implements ViewClientAchat {
     {
         FlatDarculaLaf.setup();
 
-        MainWindowClientAchat fenetre = new MainWindowClientAchat();
-        ClientAchatTCP client = new ClientAchatTCP("100.81.118.67", 5001);
-        ClientAchatController controller = new ClientAchatController(fenetre, client);
+        int choix = JOptionPane.showConfirmDialog(
+                null,
+                "Utiliser une connexion sécurisée SSL/TLS ?",
+                "Type de connexion",
+                JOptionPane.YES_NO_CANCEL_OPTION
+        );
+
+        if (choix == JOptionPane.CANCEL_OPTION || choix == JOptionPane.CLOSED_OPTION) {
+            return;
+        }
+
+        try {
+            ClientAchatTCP client;
+            if (choix == JOptionPane.YES_OPTION) {
+                client = new ClientAchatSSL("localhost", 5003);
+            } else {
+                client = new ClientAchatTCP("localhost", 5001);
+            }
+
+            MainWindowClientAchat fenetre = new MainWindowClientAchat();
+
+            ClientAchatController controller = new ClientAchatController(fenetre, client);
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(null, ex.getMessage(), "Erreur de connexion", JOptionPane.ERROR_MESSAGE);
+        }
     }
 }

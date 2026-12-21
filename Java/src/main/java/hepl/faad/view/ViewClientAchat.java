@@ -34,4 +34,7 @@ public interface ViewClientAchat {
     void setController(ActionListener controller);
     void showMessage(String message);
     void showErrorMessage(String message);
+
+    String demanderEmail();
+    String genererTicket();
 }

@@ -13,14 +13,16 @@ public abstract class ThreadServeur extends Thread {
 
     protected ServerSocket ssocket;
 
-    public ThreadServeur(int port, Protocole protocole, Logger logger) throws IOException
-    {
-        super("TH Serveur (port=" + port + ",protocole=" + protocole.getNom() + ")");
+    public ThreadServeur(int port, Protocole protocole, Logger logger) throws IOException {
+        this(new ServerSocket(port), protocole, logger);
+    }
 
-        this.port = port;
+    public ThreadServeur(ServerSocket ssocket, Protocole protocole, Logger logger) {
+        super("TH Serveur (port=" + ssocket.getLocalPort() + ",protocole=" + protocole.getNom() + ")");
+
+        this.port = ssocket.getLocalPort();
         this.protocole = protocole;
         this.logger = logger;
-
-        ssocket = new ServerSocket(port);
+        this.ssocket = ssocket;
     }
 }

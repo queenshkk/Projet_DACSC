@@ -4,7 +4,8 @@ import type { Author } from '../../entity/Author'
 export class AuthorDAO_API implements AuthorAccessLayer {
 
     private selectedAuthors: Array<Author>
-    private API_ENDPOINT: string = "http://localhost:8080/api/authors"
+    //private API_ENDPOINT: string = "http://localhost:8080/api/authors"
+    private API_ENDPOINT: string = "https://localhost:8443/api/authors"
 
     constructor() {
         this.selectedAuthors = []

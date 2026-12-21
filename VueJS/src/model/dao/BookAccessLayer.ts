@@ -1,5 +1,5 @@
 import type { Book } from '../entity/Book'
-import type { BookSearchVM } from '../viewmodel/BookSearchVM'
+import type { BookSearchVM } from '../viewmodel/BookSearchVM.ts'
 
 export interface BookAccessLayer {
     load(criteres?: BookSearchVM): Promise<Array<Book>>

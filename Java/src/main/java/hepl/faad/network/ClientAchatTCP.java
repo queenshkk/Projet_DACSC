@@ -9,8 +9,8 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 
 public class ClientAchatTCP {
-    private String ip;
-    private int port;
+    protected String ip;
+    protected int port;
 
     public ClientAchatTCP(String ip, int port)
     {
@@ -20,8 +20,7 @@ public class ClientAchatTCP {
 
     public Reponse Send(Requete requete) throws IOException, ClassNotFoundException
     {
-        Socket socket = new Socket(ip, port);
-
+        Socket socket = CreateSocket();
         try
         {
             ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
@@ -37,5 +36,10 @@ public class ClientAchatTCP {
         {
             socket.close();
         }
+    }
+
+    protected Socket CreateSocket() throws IOException {
+
+        return new Socket(ip, port);
     }
 }

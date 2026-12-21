@@ -1,5 +1,6 @@
 package hepl.faad.controller;
 
+import hepl.faad.mail.MailHelper;
 import hepl.faad.model.viewmodel.BookSearchVM;
 import hepl.faad.network.ClientAchatTCP;
 import hepl.faad.server.reponses.*;
@@ -11,13 +12,18 @@ import hepl.faad.view.ViewClientAchat;
 import javax.swing.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 public class ClientAchatController implements ActionListener {
     private ClientAchatTCP clientAchatTCP;
     private ViewClientAchat view;
     private Integer clientId;
+    private String emailClient;
+    private MailHelper mailHelper = new MailHelper();
 
     public ClientAchatController(ViewClientAchat view, ClientAchatTCP clientAchatTCP)
     {
@@ -93,12 +99,36 @@ public class ClientAchatController implements ActionListener {
 
             try
             {
-                Integer id = identifierClient(view.getLastName(), view.getFirstName(), view.isNewClient());
+                String adresse = view.demanderEmail();
+
+                if (adresse == null || adresse.isBlank()) {
+                    return;
+                }
+
+                boolean nouveau = view.isNewClient();
+
+                Integer id = identifierClient(view.getLastName(), view.getFirstName(), nouveau);
 
                 if (id != null && id > 0)
                 {
                     view.setClientId(id);
                     view.showMessage("Client identifié !");
+
+                    emailClient = adresse;
+
+                    if (nouveau) {
+                        try {
+                            mailHelper.SendMail(emailClient,
+                                    "TestMail - Bienvenue",
+                                    "Bienvenue dans notre librairie !\n"
+                                            + "Votre numéro client est : " + id,
+                                    null
+                            );
+
+                        } catch (Exception ex) {
+                            view.showErrorMessage("Client inscrit, mais erreur d'envoi du mail : " + ex.getMessage());
+                        }
+                    }
                 }
                 else
                 {
@@ -114,30 +144,7 @@ public class ClientAchatController implements ActionListener {
 
         if (e.getActionCommand().equals(ControllerActions.SEARCH_BOOK))
         {
-            try
-            {
-                BookSearchVM criteres = new BookSearchVM();
-
-                if (!view.getTitle().trim().isEmpty()) {
-                    criteres.setTitle(view.getTitle().trim());
-                }
-                if (!view.getAuthor().trim().isEmpty()) {
-                    criteres.setAuthorLastName(view.getAuthor().trim());
-                }
-                if (!view.getSubject().trim().isEmpty()) {
-                    criteres.setSubjectName(view.getSubject().trim());
-                }
-                if (!view.getMaxPrice().trim().isEmpty()) {
-                    criteres.setMaxPrice(Double.parseDouble(view.getMaxPrice().trim()));
-                }
-                ArrayList<Book> livres = selectBook(criteres);
-
-                view.afficherLivres(livres);
-            }
-            catch (Exception ex)
-            {
-                view.showErrorMessage(ex.getMessage());
-            }
+            actualiserLivres();
         }
 
         if (e.getActionCommand().equals(ControllerActions.ADD_BOOK))
@@ -161,7 +168,7 @@ public class ClientAchatController implements ActionListener {
                 if (addBook(bookId, quantite))
                 {
                     view.addCaddy(bookId, view.getSelectedBookTitle(), quantite, view.getSelectedBookPrice());
-
+                    actualiserLivres();
                     view.showMessage("Livre ajouté au panier !");
                 }
                 else
@@ -197,6 +204,7 @@ public class ClientAchatController implements ActionListener {
             try {
                 if (deleteBook(bookId, quantite)) {
                     view.deleteCaddy(bookId, quantite);
+                    actualiserLivres();
                     view.showMessage("Livre supprimé du panier !");
                 } else {
                     view.showErrorMessage("Erreur de suppression...");
@@ -237,10 +245,29 @@ public class ClientAchatController implements ActionListener {
             }
 
             try {
+                String ticket = view.genererTicket();
                 if (payCaddy()) {
                     clientId = null;
                     view.resetClient();
                     view.showMessage("Paiement effectué !");
+
+                    try {
+                        File fichier = new File("ticket.txt");
+
+                        FileWriter writer = new FileWriter(fichier);
+                        writer.write(ticket);
+                        mailHelper.SendMail(
+                                emailClient,
+                                "TestMail - Ticket de caisse",
+                                "Merci pour votre achat !",
+                                List.of(fichier)
+                        );
+                        view.showMessage("Ticket envoyé par mail !");
+
+                    } catch (Exception ex) {
+                        view.showErrorMessage("Paiement réussi, mais erreur d'envoi du ticket : " + ex.getMessage());
+                    }
+                    emailClient = null;
                 } else {
                     view.showErrorMessage("Erreur de paiement...");
                 }
@@ -260,5 +287,37 @@ public class ClientAchatController implements ActionListener {
 
         return true;
     }
+    private void actualiserLivres() {
+
+        try {
+            BookSearchVM criteres = new BookSearchVM();
+
+            if (!view.getTitle().trim().isEmpty()) {
+                criteres.setTitle(view.getTitle().trim());
+            }
+
+            if (!view.getAuthor().trim().isEmpty()) {
+                criteres.setAuthorLastName(view.getAuthor().trim());
+            }
+
+            if (!view.getSubject().trim().isEmpty()) {
+                criteres.setSubjectName(view.getSubject().trim());
+            }
+
+            if (!view.getMaxPrice().trim().isEmpty()) {
+                criteres.setMaxPrice(
+                        Double.parseDouble(view.getMaxPrice().trim())
+                );
+            }
+
+            view.afficherLivres(selectBook(criteres));
+
+        } catch (Exception ex) {
+
+            view.showErrorMessage("Erreur d'actualisation : "
+                    + ex.getMessage());
+        }
+    }
+
 
 }

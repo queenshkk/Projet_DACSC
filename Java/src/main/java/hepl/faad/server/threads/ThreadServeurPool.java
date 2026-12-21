@@ -12,9 +12,12 @@ public class ThreadServeurPool extends ThreadServeur {
     private ThreadGroup pool;
     private int taillePool;
 
-    public ThreadServeurPool(int port, Protocole protocole, int taillePool, Logger logger) throws IOException
-    {
-        super(port, protocole, logger);
+    public ThreadServeurPool(int port, Protocole protocole, int taillePool, Logger logger) throws IOException {
+        this(new ServerSocket(port), protocole, taillePool, logger);
+    }
+
+    public ThreadServeurPool(ServerSocket ssocket, Protocole protocole, int taillePool, Logger logger) {
+        super(ssocket, protocole, logger);
 
         connexionsEnAttente = new FileAttente();
         pool = new ThreadGroup("POOL");

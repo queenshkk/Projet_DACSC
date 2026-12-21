@@ -1,6 +1,8 @@
 package hepl.faad.api.api;
 
 import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpsConfigurator;
+import com.sun.net.httpserver.HttpsServer;
 import hepl.faad.api.config.AppConfig;
 import hepl.faad.api.config.Database;
 import hepl.faad.api.controller.*;
@@ -9,7 +11,9 @@ import hepl.faad.api.repository.jdbc.*;
 import hepl.faad.api.router.*;
 import hepl.faad.api.service.*;
 import hepl.faad.api.auth.TokenManager;
+import hepl.faad.security.ContexteSSL;
 
+import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.sql.SQLException;
@@ -20,6 +24,7 @@ public class ApiServer {
     private final AppConfig config;
 
     private HttpServer httpServer;
+    private HttpsServer httpsServer;
     private ExecutorService executor;
     private Database database;
 
@@ -59,6 +64,14 @@ public class ApiServer {
 
         httpServer = HttpServer.create(new InetSocketAddress(config.getHttpPort()), 0);
 
+        try {
+            SSLContext sslC = ContexteSSL.creerContexte("SERVER");
+            httpsServer = HttpsServer.create(new InetSocketAddress(config.getHttpsPort()), 0);
+            httpsServer.setHttpsConfigurator(new HttpsConfigurator(sslC));
+        } catch (Exception ex) {
+            throw new IOException("Erreur HTTPS", ex);
+        }
+
         httpServer.createContext("/api/books", bookRouter);
         httpServer.createContext("/api/authors", authorRouter);
         httpServer.createContext("/api/subjects", subjectRouter);
@@ -66,10 +79,20 @@ public class ApiServer {
         httpServer.createContext("/api/cart", caddyRouter);
         httpServer.createContext("/", notFoundRouter);
 
+        httpsServer.createContext("/api/books", bookRouter);
+        httpsServer.createContext("/api/authors", authorRouter);
+        httpsServer.createContext("/api/subjects", subjectRouter);
+        httpsServer.createContext("/api/auth", authRouter);
+        httpsServer.createContext("/api/cart", caddyRouter);
+        httpsServer.createContext("/", notFoundRouter);
+
         executor = Executors.newFixedThreadPool(config.getHttpThreadPoolSize());
 
         httpServer.setExecutor(executor);
         httpServer.start();
+
+        httpsServer.setExecutor(executor);
+        httpsServer.start();
 
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop));
 
@@ -78,6 +101,7 @@ public class ApiServer {
         System.out.println("============================================================");
 
         System.out.println("Serveur HTTP : http://localhost:" + config.getHttpPort());
+        System.out.println("Serveur HTTPS : https://localhost:" + config.getHttpsPort());
         System.out.println("Pool HTTP : " + config.getHttpThreadPoolSize() + " threads");
         System.out.println("Base MySQL : " + config.getDbUrl());
 
@@ -115,6 +139,10 @@ public class ApiServer {
         if (database != null)
         {
             database.close();
+        }
+
+        if (httpsServer != null) {
+            httpsServer.stop(1);
         }
     }
 }

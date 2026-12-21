@@ -1,11 +1,12 @@
 import type { BookAccessLayer } from '../BookAccessLayer'
 import type { Book } from '../../entity/Book'
-import type { BookSearchVM } from '../../viewmodel/BookSearchVM'
+import type { BookSearchVM } from '../../viewmodel/BookSearchVM.ts'
 
 export class BookDAO_API implements BookAccessLayer {
 
     private selectedBooks: Array<Book>
-    private API_ENDPOINT: string = "http://localhost:8080/api/books"
+    //private API_ENDPOINT: string = "http://localhost:8080/api/books"
+    private API_ENDPOINT: string = "https://localhost:8443/api/books"
 
     constructor() {
         this.selectedBooks = []

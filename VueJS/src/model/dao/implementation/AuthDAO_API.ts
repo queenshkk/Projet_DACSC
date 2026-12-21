@@ -3,7 +3,8 @@ import type { Client } from '../../entity/Client'
 
 export class AuthDAO_API implements AuthAccessLayer {
 
-    private API_ENDPOINT: string = "http://localhost:8080/api/auth"
+    //private API_ENDPOINT: string = "http://localhost:8080/api/auth"
+    private API_ENDPOINT: string = "https://localhost:8443/api/auth"
 
     public async register(lastName: string, firstName: string): Promise<Client> {
 

@@ -38,6 +38,10 @@ public class AppConfig {
     {
         return positiveInt("http.port");
     }
+    public int getHttpsPort()
+    {
+        return positiveInt("https.port");
+    }
 
     public int getDbConnectionPoolSize()
     {
