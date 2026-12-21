@@ -1,70 +1,99 @@
 package hepl.faad.api.service;
 
+import hepl.faad.api.dto.LoginRequest;
+import hepl.faad.api.dto.RegisterRequest;
+import hepl.faad.api.exception.BadRequestException;
+import hepl.faad.api.exception.UnauthorizedException;
 import hepl.faad.api.repository.ClientRepository;
-import hepl.faad.api.util.TokenManager;
+import hepl.faad.api.auth.TokenManager;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.Client;
 
 public class AuthService {
-    private final ClientRepository repository;
+    private final ClientRepository clientRepository;
     private final TokenManager tokenManager;
 
-    public AuthService(ClientRepository repository, TokenManager tokenManager)
+    public AuthService(ClientRepository clientRepository, TokenManager tokenManager)
     {
-        this.repository = repository;
+        this.clientRepository = clientRepository;
         this.tokenManager = tokenManager;
     }
 
-    public Client inscrire(String nom, String prenom)
+    public Client register(RegisterRequest request)
     {
-        if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank())
-        {
-            throw new IllegalArgumentException("Nom ou prénom manquant");
-        }
+        validateRegisterRequest(request);
 
-        Client client = repository.inscrire(nom, prenom);
+        Trace.log("SERVICE", "AuthService.register() -> appel de ClientRepository.register");
 
-        if (client == null || client.getId() == null)
-        {
-            throw new IllegalStateException("Inscription impossible");
-        }
+        Client client = clientRepository.register( request.getLastName().trim(), request.getFirstName().trim());
+
+        Trace.log("SERVICE", "Client créé -> retour au Controller");
 
         return client;
     }
 
-    public Client connecter(String nom, String prenom, Integer numeroClient)
+    public String login(LoginRequest request)
     {
-        if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank() || numeroClient == null)
+        validateLoginRequest(request);
+
+        Trace.log("SERVICE", "AuthService.login() -> vérification via ClientRepository");
+
+        Client client = clientRepository.findById(request.getClientNumber())
+                .orElseThrow(() -> new UnauthorizedException("Identifiants incorrects"));
+
+        if (!request.getLastName().trim().equals(client.getLastName()) ||
+                !request.getFirstName().trim().equals(client.getFirstName()))
         {
-            throw new IllegalArgumentException("Identifiants manquants");
+            throw new UnauthorizedException("Identifiants incorrects");
         }
 
-        Client client = repository.rechercherParId(numeroClient);
+        String token = tokenManager.createToken(client.getId());
 
-        if (client == null || !nom.equals(client.getLastName()) || !prenom.equals(client.getFirstName()))
+        Trace.log("SERVICE", "Authentification réussie -> création d'un token");
+
+        return token;
+    }
+
+    public void logout(String token)
+    {
+        if (tokenManager.getUserId(token) == null)
         {
-            throw new IllegalArgumentException("Identifiants incorrects");
+            throw new UnauthorizedException("Token invalide");
         }
 
-        return client;
-    }
+        Trace.log("SERVICE", "AuthService.logout() -> suppression du token");
 
-    public String creerToken(Client client)
-    {
-        return tokenManager.creerToken(client.getId());
-    }
-
-    public void deconnecter(String token)
-    {
-        tokenManager.supprimerToken(token);
-    }
-
-    public boolean tokenValide(String token)
-    {
-        return tokenManager.verifierToken(token) != null;
+        tokenManager.removeToken(token);
     }
 
     public Integer getNumeroClient(String token)
     {
-        return tokenManager.verifierToken(token);
+        return tokenManager.getUserId(token);
+    }
+
+    private void validateRegisterRequest(RegisterRequest request)
+    {
+        if (request == null ||
+                request.getLastName() == null ||
+                request.getLastName().isBlank() ||
+                request.getFirstName() == null ||
+                request.getFirstName().isBlank())
+        {
+            throw new BadRequestException("Nom ou prenom manquant");
+        }
+    }
+
+    private void validateLoginRequest(LoginRequest request)
+    {
+        if (request == null ||
+                request.getLastName() == null ||
+                request.getLastName().isBlank() ||
+                request.getFirstName() == null ||
+                request.getFirstName().isBlank() ||
+                request.getClientNumber() == null ||
+                request.getClientNumber() <= 0)
+        {
+            throw new BadRequestException("Identifiants manquants ou invalides");
+        }
     }
 }

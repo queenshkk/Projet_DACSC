@@ -5,272 +5,79 @@ import hepl.faad.api.dto.AddCaddyItemRequest;
 import hepl.faad.api.dto.UpdateCaddyItemRequest;
 import hepl.faad.api.service.AuthService;
 import hepl.faad.api.service.CaddyService;
+import hepl.faad.api.util.HttpUtils;
 import hepl.faad.api.util.Json;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.CaddyItem;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 
 public class CaddyController {
     private final CaddyService caddyService;
-    private final AuthService authService;
 
-    public CaddyController(CaddyService caddyService, AuthService authService)
+    public CaddyController(CaddyService caddyService)
     {
         this.caddyService = caddyService;
-        this.authService = authService;
     }
 
-    public void rechercher(HttpExchange exchange) throws IOException
+    public void getAll(HttpExchange exchange, Integer numeroClient) throws IOException
     {
-        String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        Trace.log("CONTROLLER", "CaddyController.getAll() -> appel du Service");
 
-        if (autorisation == null || !autorisation.startsWith("Bearer "))
-        {
-            exchange.sendResponseHeaders(401, -1);
-            exchange.close();
-            return;
-        }
+        List<CaddyItem> articles = caddyService.findAll(numeroClient);
 
-        String token = autorisation.substring(7);
-        Integer numeroClient = authService.getNumeroClient(token);
-
-        if (numeroClient == null)
-        {
-            exchange.sendResponseHeaders(401, -1);
-            exchange.close();
-            return;
-        }
-
-        ArrayList<CaddyItem> livres = caddyService.rechercher(numeroClient);
-        String reponse = Json.GSON.toJson(livres);
-        byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
-
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-
-        exchange.sendResponseHeaders(200, donnees.length);
-        exchange.getResponseBody().write(donnees);
-        exchange.close();
+        HttpUtils.sendJson(exchange, 200, articles);
     }
 
-    public void ajouter(HttpExchange exchange) throws IOException
+    public void addCaddy(HttpExchange exchange, Integer numeroClient) throws IOException
     {
-        try
-        {
-            String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        AddCaddyItemRequest request = HttpUtils.readJson(exchange, AddCaddyItemRequest.class);
 
-            if (autorisation == null || !autorisation.startsWith("Bearer "))
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
+        Trace.log("CONTROLLER", "CaddyController.addCaddy() -> appel du Service");
 
-            String token = autorisation.substring(7);
-            Integer numeroClient = authService.getNumeroClient(token);
+        caddyService.addCaddy(numeroClient, request.getBookId(), request.getQuantity());
 
-            if (numeroClient == null)
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
-
-            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-
-            AddCaddyItemRequest request = Json.GSON.fromJson(body, AddCaddyItemRequest.class);
-
-            if (request == null)
-            {
-                exchange.sendResponseHeaders(400, -1);
-                return;
-            }
-
-            caddyService.ajouter(numeroClient, request.getBookId(), request.getQuantity());
-
-            exchange.sendResponseHeaders(204, -1);
-        }
-        catch (IllegalArgumentException ex)
-        {
-            System.err.println("Erreur ajout panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(400, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur ajout panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        HttpUtils.sendNoContent(exchange);
     }
-    public void modifierQuantite(HttpExchange exchange, Integer bookId) throws IOException
+
+    public void updateQuantity(HttpExchange exchange, Integer numeroClient, Integer bookId) throws IOException
     {
-        try
-        {
-            String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        UpdateCaddyItemRequest request = HttpUtils.readJson(exchange, UpdateCaddyItemRequest.class);
 
-            if (autorisation == null || !autorisation.startsWith("Bearer "))
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
+        Trace.log("CONTROLLER", "CaddyController.updateQuantity() -> appel du Service");
 
-            String token = autorisation.substring(7);
-            Integer numeroClient = authService.getNumeroClient(token);
+        caddyService.updateQuantity(numeroClient, bookId, request.getQuantity());
 
-            if (numeroClient == null)
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
-
-            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-
-            UpdateCaddyItemRequest request = Json.GSON.fromJson(body, UpdateCaddyItemRequest.class);
-
-            if (request == null)
-            {
-                exchange.sendResponseHeaders(400, -1);
-                return;
-            }
-
-            caddyService.modifierQuantite(numeroClient, bookId, request.getQuantity());
-
-            exchange.sendResponseHeaders(204, -1);
-        }
-        catch (IllegalArgumentException ex)
-        {
-            System.err.println("Erreur modification panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(400, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur modification panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        HttpUtils.sendNoContent(exchange);
     }
 
-    public void supprimer(HttpExchange exchange, Integer bookId) throws IOException
+    public void deleteCaddy(HttpExchange exchange, Integer numeroClient, Integer bookId) throws IOException
     {
-        try
-        {
-            String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        Trace.log("CONTROLLER", "CaddyController.deleteCaddy() -> appel du Service");
 
-            if (autorisation == null || !autorisation.startsWith("Bearer "))
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
+        caddyService.deleteCaddy(numeroClient, bookId);
 
-            String token = autorisation.substring(7);
-            Integer numeroClient = authService.getNumeroClient(token);
-
-            if (numeroClient == null)
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
-
-            caddyService.supprimer(numeroClient, bookId);
-
-            exchange.sendResponseHeaders(204, -1);
-        }
-        catch (IllegalArgumentException ex)
-        {
-            System.err.println("Erreur suppression panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(400, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur suppression panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        HttpUtils.sendNoContent(exchange);
     }
 
-    public void vider(HttpExchange exchange) throws IOException
+    public void cleanCaddy(HttpExchange exchange, Integer numeroClient) throws IOException
     {
-        try
-        {
-            String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        Trace.log("CONTROLLER", "CaddyController.cleanCaddy() -> appel du Service");
 
-            if (autorisation == null || !autorisation.startsWith("Bearer "))
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
+        caddyService.cleanCaddy(numeroClient);
 
-            String token = autorisation.substring(7);
-            Integer numeroClient = authService.getNumeroClient(token);
-
-            if (numeroClient == null)
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
-
-            caddyService.vider(numeroClient);
-
-            exchange.sendResponseHeaders(204, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur annulation panier : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        HttpUtils.sendNoContent(exchange);
     }
 
-    public void acheter(HttpExchange exchange) throws IOException
+    public void payCaddy(HttpExchange exchange, Integer numeroClient) throws IOException
     {
-        try
-        {
-            String autorisation = exchange.getRequestHeaders().getFirst("Authorization");
+        Trace.log("CONTROLLER", "CaddyController.payCaddy() -> appel du Service");
 
-            if (autorisation == null || !autorisation.startsWith("Bearer "))
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
+        caddyService.payCaddy(numeroClient);
 
-            String token = autorisation.substring(7);
-            Integer numeroClient = authService.getNumeroClient(token);
-
-            if (numeroClient == null)
-            {
-                exchange.sendResponseHeaders(401, -1);
-                return;
-            }
-
-            caddyService.acheter(numeroClient);
-
-            exchange.sendResponseHeaders(204, -1);
-        }
-        catch (IllegalArgumentException ex)
-        {
-            System.err.println("Erreur achat : " + ex.getMessage());
-            exchange.sendResponseHeaders(400, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur achat : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        HttpUtils.sendNoContent(exchange);
     }
-
 }

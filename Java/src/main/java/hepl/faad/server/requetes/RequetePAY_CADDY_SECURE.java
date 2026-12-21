@@ -39,7 +39,6 @@ public class RequetePAY_CADDY_SECURE implements Requete {
     }
 
     public boolean verifierSignature(PublicKey clePubliqueClient) throws Exception {
-
         Signature s = Signature.getInstance("SHA256withRSA", "BC");
         s.initVerify(clePubliqueClient);
 

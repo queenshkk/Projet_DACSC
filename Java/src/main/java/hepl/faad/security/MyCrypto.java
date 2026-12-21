@@ -33,7 +33,6 @@ public class MyCrypto {
     }
 
     public static byte[] DecryptSymAES(SecretKey cle, byte[] data, byte[] iv) throws Exception {
-
         Cipher dechiffrement = Cipher.getInstance("AES/CBC/PKCS5Padding", "BC");
 
         dechiffrement.init(Cipher.DECRYPT_MODE, cle, new IvParameterSpec(iv));

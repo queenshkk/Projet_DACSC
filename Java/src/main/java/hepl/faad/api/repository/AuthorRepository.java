@@ -2,8 +2,8 @@ package hepl.faad.api.repository;
 
 import hepl.faad.model.entity.Author;
 
-import java.util.ArrayList;
+import java.util.List;
 
 public interface AuthorRepository {
-    ArrayList<Author> rechercher();
+    List<Author> findAll();
 }

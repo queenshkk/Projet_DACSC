@@ -78,7 +78,6 @@ public class ClientAchatSecureController implements ActionListener {
         ObjectInputStream oisCle = new ObjectInputStream(new FileInputStream("clePubliqueServeur.ser"));
 
         PublicKey clePubliqueServeur = (PublicKey) oisCle.readObject();
-        oisCle.close();
 
         byte[] cleSessionCryptee = MyCrypto.CryptAsymRSA(clePubliqueServeur, cleSession.getEncoded());
 
@@ -192,6 +191,35 @@ public class ClientAchatSecureController implements ActionListener {
         return reponse.verifierHMAC(cleSession) && reponse.isValide();
     }
 
+    private void refreshBooks() throws IOException, ClassNotFoundException
+    {
+        BookSearchVM criteres = new BookSearchVM();
+
+        if (!view.getTitle().trim().isEmpty())
+        {
+            criteres.setTitle(view.getTitle().trim());
+        }
+
+        if (!view.getAuthor().trim().isEmpty())
+        {
+            criteres.setAuthorLastName(view.getAuthor().trim());
+        }
+
+        if (!view.getSubject().trim().isEmpty())
+        {
+            criteres.setSubjectName(view.getSubject().trim());
+        }
+
+        if (!view.getMaxPrice().trim().isEmpty())
+        {
+            criteres.setMaxPrice(Double.parseDouble(view.getMaxPrice().trim()));
+        }
+
+        ArrayList<Book> livres = selectBook(criteres);
+
+        view.afficherLivres(livres);
+    }
+
     @Override
     public void actionPerformed(ActionEvent e)
     {
@@ -218,28 +246,9 @@ public class ClientAchatSecureController implements ActionListener {
 
         if (e.getActionCommand().equals("SEARCH_BOOK"))
         {
-            try {
-                BookSearchVM criteres = new BookSearchVM();
-
-                if (!view.getTitle().trim().isEmpty()) {
-                    criteres.setTitle(view.getTitle().trim());
-                }
-
-                if (!view.getAuthor().trim().isEmpty()) {
-                    criteres.setAuthorLastName(view.getAuthor().trim());
-                }
-
-                if (!view.getSubject().trim().isEmpty()) {
-                    criteres.setSubjectName(view.getSubject().trim());
-                }
-
-                if (!view.getMaxPrice().trim().isEmpty()) {
-                    criteres.setMaxPrice(Double.parseDouble(view.getMaxPrice().trim()));
-                }
-
-                ArrayList<Book> livres = selectBook(criteres);
-
-                view.afficherLivres(livres);
+            try
+            {
+                refreshBooks();
             }
             catch (Exception ex)
             {
@@ -263,7 +272,7 @@ public class ClientAchatSecureController implements ActionListener {
                 if (addBook(bookId, quantite))
                 {
                     view.addCaddy(bookId, view.getSelectedBookTitle(), quantite, view.getSelectedBookPrice());
-
+                    refreshBooks();
                     view.showMessage("Livre ajouté au panier !");
                 }
                 else
@@ -300,6 +309,7 @@ public class ClientAchatSecureController implements ActionListener {
                 if (deleteBook(bookId, quantite))
                 {
                     view.deleteCaddy(bookId, quantite);
+                    refreshBooks();
                     view.showMessage("Livre supprimé du panier !");
                 }
                 else
@@ -319,6 +329,7 @@ public class ClientAchatSecureController implements ActionListener {
                 if (cancelCaddy())
                 {
                     view.clearCaddy();
+                    refreshBooks();
                     view.showMessage("Panier annulé !");
                 }
                 else

@@ -37,10 +37,9 @@ public class BSPPS implements Protocole{
     private final BookDAO bookDAO;
     private final CaddyDAO caddyDAO;
     private final CaddyItemDAO caddyItemDAO;
-
     private final Map<Socket, SecretKey> clesSession = new HashMap<>();
     private final Map<Socket, byte[]> sels = new HashMap<>();
-    private final Map<Socket, Integer> clientsEnCours = new HashMap<>();
+    private final Map<Socket, ArrayList<Integer>> clientsEnCours = new HashMap<>();
     private final Map<Socket, Integer> clientsAuthentifies = new HashMap<>();
 
     public BSPPS(Logger logger) {
@@ -82,12 +81,16 @@ public class BSPPS implements Protocole{
         if (requete instanceof RequetePAY_CADDY_SECURE) {
             return traiterPAY_CADDY_SECURE((RequetePAY_CADDY_SECURE) requete, socket);
         }
-        return new ReponseLOGIN(false);
+
+        ReponseLOGIN reponse = new ReponseLOGIN(false);
+
+        return reponse;
     }
 
     private Reponse traiterLOGIN(RequeteLOGIN requete, Socket socket) {
         logger.Trace("LOGIN BSPPS reçu");
 
+        clesSession.remove(socket);
         sels.remove(socket);
         clientsEnCours.remove(socket);
         clientsAuthentifies.remove(socket);
@@ -104,22 +107,31 @@ public class BSPPS implements Protocole{
         criteres.setFirstName(prenom);
 
         ArrayList<Client> clients = clientDAO.load(criteres);
+        ArrayList<Integer> numerosClients = new ArrayList<>();
+        for (Client client : clients)
+        {
+            if (client.getLastName().trim().equalsIgnoreCase(nom.trim()) &&
+                    client.getFirstName().trim().equalsIgnoreCase(prenom.trim()))
+            {
+                numerosClients.add(client.getId());
 
-        for (Client client : clients) {
-
-            if (client.getLastName().equals(nom) && client.getFirstName().equals(prenom)) {
-
-                byte[] sel = new byte[16];
-                new SecureRandom().nextBytes(sel);
-
-                sels.put(socket, sel);
-                clientsEnCours.put(socket, client.getId());
-
-                return new ReponseSEL(sel);
             }
         }
 
-        return new ReponseLOGIN(false);
+        if (numerosClients.isEmpty())
+        {
+            return new ReponseLOGIN(false);
+        }
+
+        byte[] sel = new byte[16];
+
+        SecureRandom sr = new SecureRandom();
+        sr.nextBytes(sel);
+
+        sels.put(socket, sel);
+        clientsEnCours.put(socket, numerosClients);
+
+        return new ReponseSEL(sel);
     }
 
 
@@ -127,25 +139,30 @@ public class BSPPS implements Protocole{
         logger.Trace("DIGEST BSPPS reçu");
 
         byte[] sel = sels.remove(socket);
-        Integer numeroClient = clientsEnCours.remove(socket);
+        ArrayList<Integer> numerosClients = clientsEnCours.remove(socket);
 
-        if (sel == null || numeroClient == null || requete.getDigest() == null) {
+        if (sel == null || numerosClients == null || requete.getDigest() == null) {
             return new ReponseLOGIN(false);
         }
 
         try {
-            byte[] digestLocal = DigestBSPPS.calculerDigest(numeroClient, sel);
+            for (Integer numeroClient : numerosClients)
+            {
+                byte[] digestLocal = DigestBSPPS.calculerDigest(numeroClient, sel);
 
-            boolean valide = DigestBSPPS.verifierDigest(requete.getDigest(), digestLocal);
+                boolean valide = DigestBSPPS.verifierDigest(requete.getDigest(), digestLocal);
 
-            if (valide) {
-                clientsAuthentifies.put(socket, numeroClient);
-                logger.Trace("Client authentifié");
-            } else {
-                logger.Trace("Authentification refusée");
+                if (valide)
+                {
+                    clientsAuthentifies.put(socket, numeroClient);
+                    logger.Trace("Client authentifié");
+                    return new ReponseLOGIN(true);
+                }
             }
 
-            return new ReponseLOGIN(valide);
+            logger.Trace("Authentification refusée");
+
+            return new ReponseLOGIN(false);
 
         } catch (Exception ex) {
             logger.Trace("Erreur digest : " + ex.getMessage());
@@ -165,7 +182,6 @@ public class BSPPS implements Protocole{
             ObjectInputStream ois = new ObjectInputStream(new FileInputStream("clePriveeServeur.ser"));
 
             PrivateKey clePrivee = (PrivateKey) ois.readObject();
-            ois.close();
 
             byte[] cleDecryptee = MyCrypto.DecryptAsymRSA(clePrivee, requete.getCleSessionCryptee());
 
@@ -205,11 +221,7 @@ public class BSPPS implements Protocole{
         }
 
         try {
-            byte[] donnees = MyCrypto.DecryptSymAES(
-                    cleSession,
-                    requete.getDonneesCryptees(),
-                    requete.getIv()
-            );
+            byte[] donnees = MyCrypto.DecryptSymAES(cleSession, requete.getDonneesCryptees(), requete.getIv());
 
             DataInputStream dis = new DataInputStream(new ByteArrayInputStream(donnees));
 
@@ -273,11 +285,7 @@ public class BSPPS implements Protocole{
         }
 
         try {
-            byte[] donnees = MyCrypto.DecryptSymAES(
-                    cleSession,
-                    requete.getDonneesCryptees(),
-                    requete.getIv()
-            );
+            byte[] donnees = MyCrypto.DecryptSymAES(cleSession, requete.getDonneesCryptees(), requete.getIv());
 
             DataInputStream dis = new DataInputStream(new ByteArrayInputStream(donnees));
 
@@ -425,11 +433,7 @@ public class BSPPS implements Protocole{
 
                 if (requete.verifierSignature(clePubliqueClient)) {
 
-                    byte[] donnees = MyCrypto.DecryptSymAES(
-                            cleSession,
-                            requete.getDonneesCryptees(),
-                            requete.getIv()
-                    );
+                    byte[] donnees = MyCrypto.DecryptSymAES(cleSession, requete.getDonneesCryptees(), requete.getIv());
 
                     DataInputStream dis = new DataInputStream(new ByteArrayInputStream(donnees));
 
@@ -442,9 +446,22 @@ public class BSPPS implements Protocole{
                         if (conn != null) {
                             Integer idCaddy = caddyDAO.getCaddyNonPaye(conn, clientId);
 
-                            if (idCaddy != null) {
-                                caddyDAO.payerCaddy(conn, idCaddy);
-                                resultat = true;
+                            if (idCaddy != null)
+                            {
+                                CaddyItemSearchVM criteres = new CaddyItemSearchVM();
+                                criteres.setCaddyId(idCaddy);
+
+                                ArrayList<CaddyItem> items = caddyItemDAO.load(criteres);
+
+                                if (!items.isEmpty())
+                                {
+                                    caddyDAO.payerCaddy(conn, idCaddy);
+                                    resultat = true;
+                                }
+                                else
+                                {
+                                    logger.Trace("Paiement refuse : panier vide");
+                                }
                             }
                         }
                     }

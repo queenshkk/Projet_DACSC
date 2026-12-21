@@ -2,8 +2,8 @@ package hepl.faad.api.repository;
 
 import hepl.faad.model.entity.Subject;
 
-import java.util.ArrayList;
+import java.util.List;
 
 public interface SubjectRepository {
-    ArrayList<Subject> rechercher();
+    List<Subject> findAll();
 }

@@ -1,20 +1,24 @@
 package hepl.faad.api.service;
 
 import hepl.faad.api.repository.AuthorRepository;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.Author;
 
-import java.util.ArrayList;
+import java.util.List;
 
 public class AuthorService {
-    private final AuthorRepository repository;
+    private final AuthorRepository authorRepository;
 
-    public AuthorService(AuthorRepository repository)
+    public AuthorService(AuthorRepository authorRepository)
     {
-        this.repository = repository;
+        this.authorRepository = authorRepository;
     }
 
-    public ArrayList<Author> rechercher()
+    public List<Author> findAll()
     {
-        return repository.rechercher();
+        Trace.log("SERVICE", "AuthorService.findAll() -> appel de AuthorRepository");
+        List<Author> authors = authorRepository.findAll();
+        Trace.log("SERVICE", "Retour du Repository : " + authors.size() + " auteur(s)");
+        return authors;
     }
 }

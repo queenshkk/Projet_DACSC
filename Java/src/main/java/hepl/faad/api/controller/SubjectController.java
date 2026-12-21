@@ -2,32 +2,28 @@ package hepl.faad.api.controller;
 
 import com.sun.net.httpserver.HttpExchange;
 import hepl.faad.api.service.SubjectService;
-import hepl.faad.api.util.Json;
+import hepl.faad.api.util.HttpUtils;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.Subject;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.util.List;
 
 public class SubjectController {
-    private final SubjectService service;
+    private final SubjectService subjectService;
 
-    public SubjectController(SubjectService service)
+    public SubjectController(SubjectService subjectService)
     {
-        this.service = service;
+        this.subjectService = subjectService;
     }
 
-    public void rechercher(HttpExchange exchange) throws IOException
+    public void getAll(HttpExchange exchange) throws IOException
     {
-        ArrayList<Subject> sujets = service.rechercher();
+        Trace.log("CONTROLLER", "SubjectController.getAll() -> appel du Service");
+        List<Subject> subjects = subjectService.findAll();
 
-        String reponse = Json.GSON.toJson(sujets);
-        byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
+        Trace.log("CONTROLLER", "Retour du Service : " + subjects.size() + " sujet(s) -> JSON / HTTP 200");
 
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-
-        exchange.sendResponseHeaders(200, donnees.length);
-        exchange.getResponseBody().write(donnees);
-        exchange.close();
+        HttpUtils.sendJson(exchange, 200, subjects);
     }
 }

@@ -65,6 +65,7 @@ public class MainWindowClientAchatSecure {
         JButtonDelete.setActionCommand("DELETE_BOOK");
         JButtonCancel.setActionCommand("CANCEL_CADDY");
         JButtonPay.setActionCommand("PAY_CADDY");
+
         frame.setVisible(true);
     }
 
@@ -122,7 +123,9 @@ public class MainWindowClientAchatSecure {
             return null;
         }
 
-        return (Integer) JTableBooks.getValueAt(ligne, 0);
+        Integer id = (Integer) JTableBooks.getValueAt(ligne, 0);
+
+        return id;
     }
 
     public int getQuantity()
@@ -139,7 +142,9 @@ public class MainWindowClientAchatSecure {
             return null;
         }
 
-        return JTableBooks.getValueAt(ligne, 1).toString();
+        String titre = JTableBooks.getValueAt(ligne, 1).toString();
+
+        return titre;
     }
 
     public double getSelectedBookPrice()
@@ -151,7 +156,9 @@ public class MainWindowClientAchatSecure {
             return 0;
         }
 
-        return ((Number) JTableBooks.getValueAt(ligne, 6)).doubleValue();
+        double prix = ((Number) JTableBooks.getValueAt(ligne, 6)).doubleValue();
+
+        return prix;
     }
 
     public Integer getSelectedCaddyBookId()
@@ -163,7 +170,9 @@ public class MainWindowClientAchatSecure {
             return null;
         }
 
-        return (Integer) JTableCaddy.getValueAt(ligne, 0);
+        Integer id = (Integer) JTableCaddy.getValueAt(ligne, 0);
+
+        return id;
     }
 
     public int getSelectedCaddyQuantity()
@@ -175,7 +184,8 @@ public class MainWindowClientAchatSecure {
             return 0;
         }
 
-        return (Integer) JTableCaddy.getValueAt(ligne, 2);
+        Integer quantite = (Integer) JTableCaddy.getValueAt(ligne, 2);
+        return quantite;
     }
 
     public String getVisaNumber()
@@ -267,6 +277,7 @@ public class MainWindowClientAchatSecure {
     {
         FlatDarculaLaf.setup();
         Security.addProvider(new BouncyCastleProvider());
+
         try
         {
             MainWindowClientAchatSecure fenetre = new MainWindowClientAchatSecure();

@@ -1,135 +1,65 @@
 package hepl.faad.api.controller;
 
-import com.google.gson.JsonParseException;
 import com.sun.net.httpserver.HttpExchange;
 import hepl.faad.api.dto.LoginRequest;
 import hepl.faad.api.dto.RegisterRequest;
+import hepl.faad.api.exception.UnauthorizedException;
 import hepl.faad.api.service.AuthService;
-import hepl.faad.api.util.Json;
+import hepl.faad.api.util.HttpUtils;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.Client;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
 
 public class AuthController {
-    private final AuthService service;
+    private final AuthService authService;
 
-    public AuthController(AuthService service)
+    public AuthController(AuthService authService)
     {
-        this.service = service;
+        this.authService = authService;
     }
 
     public void register(HttpExchange exchange) throws IOException
     {
-        try
-        {
-            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-
-            RegisterRequest request = Json.GSON.fromJson(body, RegisterRequest.class);
-
-            if (request == null)
-            {
-                throw new IllegalArgumentException("Données manquantes");
-            }
-
-            Client client = service.inscrire(request.getLastName(), request.getFirstName());
-
-            String reponse = Json.GSON.toJson(client);
-            byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
-
-            exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-
-            exchange.sendResponseHeaders(201, donnees.length);
-            exchange.getResponseBody().write(donnees);
-            exchange.close();
-        }
-        catch (IllegalArgumentException | JsonParseException ex)
-        {
-            exchange.sendResponseHeaders(400, -1);
-            exchange.close();
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur inscription : " + ex.getMessage());
-
-            exchange.sendResponseHeaders(500, -1);
-            exchange.close();
-        }
+        RegisterRequest request = HttpUtils.readJson(exchange, RegisterRequest.class);
+        Trace.log("CONTROLLER", "AuthController.register() : JSON -> RegisterRequest -> appel du Service");
+        Client client = authService.register(request);
+        HttpUtils.sendJson(exchange, 201, client);
     }
 
     public void login(HttpExchange exchange) throws IOException
     {
-        try
-        {
-            String body = new String(
-                    exchange.getRequestBody().readAllBytes(),
-                    StandardCharsets.UTF_8
-            );
-
-            LoginRequest request = Json.GSON.fromJson(body, LoginRequest.class);
-
-            if (request == null)
-            {
-                throw new IllegalArgumentException("Données manquantes");
-            }
-
-            Client client = service.connecter(
-                    request.getLastName(),
-                    request.getFirstName(),
-                    request.getClientNumber()
-            );
-
-            String token = service.creerToken(client);
-
-            String reponse = Json.GSON.toJson(java.util.Map.of("token", token));
-
-            byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
-
-            exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-
-            exchange.sendResponseHeaders(200, donnees.length);
-            exchange.getResponseBody().write(donnees);
-        }
-        catch (IllegalArgumentException | JsonParseException ex)
-        {
-            exchange.sendResponseHeaders(401, -1);
-        }
-        catch (Exception ex)
-        {
-            System.err.println("Erreur login : " + ex.getMessage());
-            exchange.sendResponseHeaders(500, -1);
-        }
-        finally
-        {
-            exchange.close();
-        }
+        LoginRequest request = HttpUtils.readJson(exchange, LoginRequest.class);
+        Trace.log("CONTROLLER", "AuthController.login() : JSON -> LoginRequest -> appel du Service");
+        String token = authService.login(request);
+        Map<String, Object> response = new HashMap<>();
+        response.put("token", token);
+        HttpUtils.sendJson(exchange, 200, response);
     }
 
     public void logout(HttpExchange exchange) throws IOException
     {
-        String autorisation = exchange.getRequestHeaders()
-                .getFirst("Authorization");
+        String token = HttpUtils.readBearerToken(exchange);
+        Trace.log("CONTROLLER", "AuthController.logout() -> appel du Service");
+        authService.logout(token);
+        HttpUtils.sendNoContent(exchange);
+    }
 
-        if (autorisation == null ||
-                !autorisation.startsWith("Bearer "))
+    public int requireAuthentication(HttpExchange exchange)
+    {
+        String token = HttpUtils.readBearerToken(exchange);
+
+        Integer numeroClient = authService.getNumeroClient(token);
+
+        if (numeroClient == null)
         {
-            exchange.sendResponseHeaders(401, -1);
-            exchange.close();
-            return;
+            throw new UnauthorizedException("Token invalide");
         }
 
-        String token = autorisation.substring(7);
+        Trace.log("AUTH", "Token valide -> client id=" + numeroClient);
 
-        if (!service.tokenValide(token))
-        {
-            exchange.sendResponseHeaders(401, -1);
-            exchange.close();
-            return;
-        }
-
-        service.deconnecter(token);
-
-        exchange.sendResponseHeaders(204, -1);
-        exchange.close();
+        return numeroClient;
     }
 }

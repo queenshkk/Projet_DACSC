@@ -4,78 +4,62 @@ import com.sun.net.httpserver.HttpExchange;
 import hepl.faad.api.service.BookService;
 import hepl.faad.api.util.HttpUtils;
 import hepl.faad.api.util.Json;
+import hepl.faad.api.util.Trace;
 import hepl.faad.model.entity.Book;
 import hepl.faad.model.viewmodel.BookSearchVM;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class BookController {
-    private final BookService service;
+    private final BookService bookService;
 
-    public BookController(BookService service)
+    public BookController(BookService bookService)
     {
-        this.service = service;
+        this.bookService = bookService;
     }
 
-    public void rechercher(HttpExchange exchange) throws IOException
+    public void getAll(HttpExchange exchange) throws IOException
     {
-        Map<String, String> query = HttpUtils.parseQuery(exchange.getRequestURI().getRawQuery());
+        Map<String, String> params = HttpUtils.parseQuery(exchange.getRequestURI().getRawQuery());
 
         BookSearchVM criteres = new BookSearchVM();
-        criteres.setTitle(query.get("title"));
-        criteres.setAuthorLastName(query.get("authorLastName"));
-        criteres.setAuthorFirstName(query.get("authorFirstName"));
-        criteres.setSubjectName(query.get("subject"));
 
-        String prixMax = query.get("maxPrice");
+        Integer id = HttpUtils.parseOptionalInteger(params.get("id"), "id");
 
-        if (prixMax != null && !prixMax.isBlank())
+        criteres.setId(id);
+        criteres.setTitle(params.get("title"));
+        criteres.setAuthorLastName(params.get("authorLastName"));
+        criteres.setAuthorFirstName(params.get("authorFirstName"));
+        criteres.setSubjectName(params.get("subjectName"));
+
+        BigDecimal maxPrice = HttpUtils.parseOptionalBigDecimal(params.get("maxPrice"), "maxPrice");
+
+        if (maxPrice != null)
         {
-            try
-            {
-                criteres.setMaxPrice(Double.parseDouble(prixMax));
-            }
-            catch (NumberFormatException ex)
-            {
-                exchange.sendResponseHeaders(400, -1);
-                exchange.close();
-                return;
-            }
+            criteres.setMaxPrice(maxPrice.doubleValue());
         }
 
-        ArrayList<Book> livres = service.rechercher(criteres);
+        Trace.log("CONTROLLER", "BookController.getAll() -> appel du Service");
 
-        String reponse = Json.GSON.toJson(livres);
-        byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
+        List<Book> books = bookService.getAll(criteres);
 
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        Trace.log("CONTROLLER", "Retour du Service : " + books.size() + " livre(s)");
 
-        exchange.sendResponseHeaders(200, donnees.length);
-        exchange.getResponseBody().write(donnees);
-        exchange.close();
+        HttpUtils.sendJson(exchange, 200, books);
     }
 
-    public void rechercherParId(HttpExchange exchange, int id) throws IOException
+    public void getById(HttpExchange exchange, int id) throws IOException
     {
-        Book livre = service.rechercherParId(id);
+        Trace.log("CONTROLLER", "BookController.getById(" + id + ") -> appel du Service");
 
-        if (livre == null)
-        {
-            exchange.sendResponseHeaders(404, -1);
-            exchange.close();
-            return;
-        }
+        Book book = bookService.findById(id);
 
-        String reponse = Json.GSON.toJson(livre);
-        byte[] donnees = reponse.getBytes(StandardCharsets.UTF_8);
-
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-
-        exchange.sendResponseHeaders(200, donnees.length);
-        exchange.getResponseBody().write(donnees);
-        exchange.close();
+        HttpUtils.sendJson(exchange, 200, book);
     }
+
 }
